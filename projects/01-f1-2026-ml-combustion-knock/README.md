@@ -11,6 +11,42 @@ The FIA 2026 F1 power-unit regulations keep the 1.6 L turbocharged V6 but move t
 
 **Question:** can a physics-based engine model plus a machine-learning surrogate map combustion and knock behaviour quickly enough to find a safe, high-output calibration window?
 
+## Engineering rationale
+
+**Why 1D with a learned surrogate rather than 3D CFD.** A full 3D combustion CFD run would cost hours per case; the knock question is really a sweep across four inputs, so I need thousands of points, not one. GT-Suite's 1D wave action with a turbulent flame-speed combustion model keeps the physics that matters (pressure and burn rate vs crank angle) and runs in seconds. A Gaussian Process surrogate on top of that collapses the sweep to a sub-second query while preserving an uncertainty estimate — what I need for a design-of-experiments study, not for a single operating point.
+
+**Why GPR rather than a neural network.** For this problem (four continuous inputs, five continuous outputs, ~900 training points) GPR fits cleanly without hyperparameter tuning, interpolates exactly through training points, and exposes posterior variance — useful at the DoE boundaries, where I most want to know "don't trust me here." A neural network is more flexible but needs more data to generalise.
+
+**Why 900 Latin Hypercube samples rather than a 7⁴ = 2,401 full grid.** Latin Hypercube has space-filling properties that give you almost the full-grid information with 35–40 % of the runs, which matters when each case still takes seconds of solver time.
+
+**Key assumptions and where they bite.**
+
+| Assumption | Why it's OK here | What would break it |
+|---|---|---|
+| Single cylinder with a pressure boundary | Captures in-cylinder physics; the question is about combustion, not air-path transients | Turbo lag, cross-cylinder flow pulses, scavenging |
+| Steady state at 10,500 rpm | Reference data is at steady state | Lap transients, gear shifts, part-load |
+| E20 properties from the Kinetics-Fit library | Standard SI engine fuel data | Blend variation, aromatic content, high-pressure effects |
+| GT's induction-time knock index | Standard for SI engine design | Low-temperature chemistry (ethanol has different pre-ignition behaviour than gasoline) |
+
+## Physics in brief
+
+**First-law heat release** (what the pressure trace is telling me about combustion):
+
+> dQ/dθ = (1/(γ−1))·V·dp/dθ + (γ/(γ−1))·p·dV/dθ
+
+**Mass fraction burned via Rassweiler–Withrow** (pressure rise minus the isentropic compression rise):
+
+> mb(θ) = [(p·V^n)_θ − (p·V^n)_start] / [(p·V^n)_end − (p·V^n)_start]
+
+**Knock onset** (induction-time integral exceeds unity before the flame finishes the burn):
+
+> τ⁻¹ = A·p^a · exp(−B/T),     ∫ dt/τ ≥ 1 → knock
+
+**GPR surrogate** (predicts an output y and its uncertainty σ at a new input x*):
+
+> y(x*) = k*ᵀ (K + σ²I)⁻¹ y,   σ²(x*) = k(x*,x*) − k*ᵀ (K + σ²I)⁻¹ k*
+
+
 ## Approach
 
 ```
@@ -75,6 +111,13 @@ GT-Suite single-cylinder model  →  Latin Hypercube DoE (900 cases)  →  ML su
 - Close the loop: use the surrogate in a real-time spark-advance controller driven by predicted knock
 - Connect simulation outputs to a telemetry tool such as ATLAS for trackside calibration
 - Add a chemistry-based knock model to test sensitivity to ethanol content and octane
+
+## Reading the numbers in context
+
+- **IMEP 28.0 bar** sits in the band reported for current and next-generation F1 PUs (≈25–30 bar). It's not a record; it's "matches the class", which is the right target for a design study.
+- **Peak cylinder pressure ≈330 bar** is at the upper end of PU bearing-design practice. Design margin here is tight: a 10 % overshoot from a knock event takes you into territory that bearings and ring packs don't tolerate for long.
+- **GPR R² > 0.95 on all five outputs** means the surrogate captures more than 95 % of the response variance; the remaining ~5 % is a combination of simulator numerical noise and the small bias that GPR adds inside the DoE boundaries. Away from the DoE box the posterior variance climbs quickly, which is the honest signal to stop trusting it.
+- **Knock-safe spark advance to about −30° CA** is 2–4° beyond what gasoline-based calibrations typically allow at this pressure; it's believable because E20 has higher octane and faster laminar flame speed than reference gasoline, both of which push the knock limit further from TDC.
 
 ## Skills demonstrated
 

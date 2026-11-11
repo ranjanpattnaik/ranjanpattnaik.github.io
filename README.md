@@ -75,7 +75,9 @@ I work on the simulation side of powertrain engineering: 1D engine and vehicle m
 
 ### About these write-ups
 
-Each project folder has a case-study README with the problem, my approach, results, limitations and what I'd do next. They summarise university coursework from the Oxford Brookes MSc Racing Engine Systems programme. Full reports and simulation models are available on request rather than published, so that assessed work isn't redistributed. Figures are my own simulation outputs; third-party figures from the original reports are not reproduced here.
+Each project folder has a case-study README with the problem, the engineering rationale behind the method choice, the governing physics, the approach, the results and interpretation in context, and what I'd do next. The overall engineering philosophy — how I pick a method, which assumptions matter and how I read a result — is in **[ENGINEERING.md](ENGINEERING.md)**.
+
+The projects summarise university coursework from the Oxford Brookes MSc Racing Engine Systems programme. Full reports and simulation models are available on request rather than published, so that assessed work isn't redistributed. Figures are my own simulation outputs; third-party figures from the original reports are not reproduced here.
 
 ---
 

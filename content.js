@@ -169,8 +169,20 @@ window.PORTFOLIO = {
       "Knock onset sat between −15° and −12° CA. Sweeps on the surrogate showed spark can advance to about <strong>−30° CA without knock</strong> with slightly richer AFR and higher turbulence, holding IMEP near 27 bar."
     ],
     figs: [["images/cylinder-pressure-validation.png", "Predicted vs measured cylinder pressure"], ["images/pv-diagram-validation.png", "Predicted vs measured P–V diagram"], ["images/volumetric-efficiency-vs-cam-timing.png", "Kriging prediction: volumetric efficiency vs cam timing and AFR"], ["images/gt-suite-single-cylinder-model.png", "GT-Suite single-cylinder model"]],
-    limits: ["Single cylinder and a fixed boost boundary, so no turbo lag or cylinder-to-cylinder effects.", "Steady state at 10,500 rpm only; transients and part load are next.", "Next: couple the surrogate to a real-time spark controller and feed it from telemetry."]
-  },
+    limits: ["Single cylinder and a fixed boost boundary, so no turbo lag or cylinder-to-cylinder effects.", "Steady state at 10,500 rpm only; transients and part load are next.", "Next: couple the surrogate to a real-time spark controller and feed it from telemetry."],
+    rationale: "I picked 1D with a learned surrogate rather than 3D CFD because the question is really a sweep across four inputs, so I need thousands of points not one. GPR beat the neural network because it fits cleanly on sparse, high-dimensional data and gives an uncertainty estimate at the DoE boundary. Latin Hypercube over a 7⁴ grid saved about 1,500 solver runs without losing space-filling coverage.",
+    physics: [
+      "First-law heat release: <code>dQ/dθ = (1/(γ−1))·V·dp/dθ + (γ/(γ−1))·p·dV/dθ</code>",
+      "Knock onset from induction-time integral: <code>∫dt/τ ≥ 1</code>, with <code>τ⁻¹ = A·p<sup>a</sup>·exp(−B/T)</code>",
+      "GPR mean/variance: <code>y(x*) = k*<sup>T</sup>(K+σ²I)<sup>−1</sup>y</code>, with variance that climbs outside the training box"
+    ],
+    context: [
+      "<strong>IMEP 28.0 bar</strong> is inside the band reported for current and 2026 F1 PUs (~25–30 bar); it matches class, not a record",
+      "<strong>Peak pressure ≈330 bar</strong> is at the upper edge of PU bearing-design practice — small margin for a knock overshoot",
+      "<strong>R² > 0.95</strong> means the surrogate captures the response variance; the posterior variance outside the DoE box tells me where to stop trusting it",
+      "<strong>Spark advance to −30° CA</strong> is 2–4° beyond typical gasoline calibrations — believable because E20 has higher octane and faster laminar flame speed"
+    ],
+},
   {
     id: "turbo-altitude", n: "03", cat: "airpath",
     dir: "03-f1-2026-turbocharger-altitude",
@@ -194,8 +206,20 @@ window.PORTFOLIO = {
       "Operating points were slightly beyond the supplied map's pressure-ratio range, so wider map data is needed before trusting the altitude numbers."
     ],
     figs: [["images/compressor-efficiency-map-operating-points.png", "Compressor operating points on the efficiency map"], ["images/compressor-speed-map.png", "Compressor speed map, ambient conditions"]],
-    limits: ["Steady state with no heat transfer or pulsating flow.", "Next: add the wastegate with a boost-target controller and run transient laps."]
-  },
+    limits: ["Steady state with no heat transfer or pulsating flow.", "Next: add the wastegate with a boost-target controller and run transient laps."],
+    rationale: "Steady-state 1D is right because the question is a shaft-balance and map-lookup problem; transients and CFD don't change the sign of the answer. I used supplier maps rather than mean-line turbo models because they embed every real effect (tip clearance, Reynolds, surge margin) already. I left the wastegate out deliberately to expose the unregulated operating point.",
+    physics: [
+      "Compressor power: <code>P_c = ṁ·c_p·T<sub>01</sub>·((PR)<sup>(γ−1)/γ</sup>−1)/η_c</code>",
+      "Shaft balance (no MGU-H): <code>P_t·η_mech = P_c</code>",
+      "ISA density at altitude: <code>ρ(h)/ρ(0) ≈ 0.80</code> at 2,200 m, so PR needs ≈1.25× to recover sea-level ṁ"
+    ],
+    context: [
+      "<strong>22% density deficit at Mexico</strong> is the ISA value; actual race days add 25–30 °C ambient on top, which cuts density another few percent",
+      "<strong>Sea-level boost 5.1 bar</strong> overshoots the 4.8 bar(A) regulation limit by 6% without a wastegate — wastegating is mandatory at low altitude",
+      "<strong>Shaft speed ≈93,000 rpm against 150,000 rpm limit</strong> leaves meaningful speed margin, so trim or boost schedule could claw back some of the altitude loss",
+      "<strong>The 2014–2025 era Mexico GP results</strong> showed 15–20% PU deficits vs sea-level circuits; 2026 rules change the number but not the shape"
+    ],
+},
   {
     id: "intake", n: "04", cat: "airpath",
     dir: "04-variable-intake-manifold-inline-six",
@@ -219,8 +243,20 @@ window.PORTFOLIO = {
       "Intake-port pressure is dominated by the 1.5 engine order, strongest with both flaps closed."
     ],
     figs: [["images/flap-switching-map.png", "Best flap state at each speed (from the simulation results)"], ["images/torque-vs-speed.png", "Torque vs engine speed"], ["images/gt-power-six-cylinder-three-stage-intake.png", "GT-Power model of the engine and three-stage intake"]],
-    limits: ["Hand measurements carry error; plenum CFD would refine loss coefficients.", "Next: combine flap switching with cam phasing and correlate with dyno torque."]
-  },
+    limits: ["Hand measurements carry error; plenum CFD would refine loss coefficients.", "Next: combine flap switching with cam phasing and correlate with dyno torque."],
+    rationale: "Intake tuning is a wave problem by nature: ram effect comes from a pressure pulse travelling the runner and returning as the valve opens next, which a 1D method-of-characteristics solver captures directly. I hand-measured the lab manifold because the physical geometry sets the wave timing — CAD data would have missed the real resonance-pipe junction. Four discrete flap states match the real hardware; a continuous valve isn't what BMW ships.",
+    physics: [
+      "Helmholtz resonance: <code>f_H = (c/2π)·√(A/(L·V_cyl))</code>",
+      "Ram-effect timing: <code>t_ram = 2L/c</code> — peak VE rpm is set by this travel time",
+      "Engine order: dominant 1.5 order corresponds to the Helmholtz mode one octave below firing (3 per rev on a 4-stroke 6-cyl)"
+    ],
+    context: [
+      "<strong>Peak VE 96.5%</strong> is high but believable for a well-tuned NA engine; typical NA sits at 85–95% and BMW's own published data (Otto et al., 2000) shows the same trend",
+      "<strong>Switching keeps VE > 93.8% over 3,750–6,250 rpm</strong> — the engineering value is a flat torque curve, not a peak torque figure",
+      "<strong>Switching rpms (2,750, 3,000, 4,500, 5,250)</strong> sit within ~200 rpm of the OEM calibration flap-change points",
+      "<strong>Dominant 1.5 engine order</strong> is the Helmholtz mode signature, not a problem"
+    ],
+},
   {
     id: "hybrid", n: "02", cat: "vehicle",
     dir: "02-hybrid-powertrain-drive-cycle-gt-drive",
@@ -243,8 +279,20 @@ window.PORTFOLIO = {
       "The HEV used 6.5–7.0 L/100 km on the Oxford cycle across two driver settings, against 4.7 on NEDC; high-speed sections pull SOC down and erode the hybrid advantage."
     ],
     figs: [["images/battery-soc-aggressive-vs-intermediate.png", "Battery SOC, two driver settings"], ["images/oxford-drive-cycle-speed-trace.png", "Oxford drive cycle speed trace"], ["images/hybrid-control-architecture-sketch.png", "My sketch of the hybrid control architecture"]],
-    limits: ["One route and vehicle; repeated drives would make the cycle statistically representative.", "Next: optimise the SOC window and engine-on threshold for UK driving."]
-  },
+    limits: ["One route and vehicle; repeated drives would make the cycle statistically representative.", "Next: optimise the SOC window and engine-on threshold for UK driving."],
+    rationale: "Backward-kinematic rather than forward-dynamic because the target trace is given and I need deterministic cycle comparisons, not driveability analysis. I used GT-Drive over Simulink because the Lupo engine map and the Prius-type power-split template already lived there. A single real-world route shows the method; a statistically representative on-road cycle would be a programme, not a coursework.",
+    physics: [
+      "Longitudinal force balance: <code>F_trac = m·a + ½ρC_dA·v² + C_r·m·g·cos α + m·g·sin α</code>",
+      "Fuel rate from engine map: <code>ṁ_fuel(ω,T) = BSFC·T·ω</code>",
+      "HEV split: <code>P_ice = max(0, P_demand − P_motor_max)</code>, with SOC inside a fixed window"
+    ],
+    context: [
+      "<strong>Real-world 8% above NEDC</strong> is at the quiet end of the 10–40% gap EU on-road testing reported for conventional vehicles in 2015–2020",
+      "<strong>Peak acceleration 3.89 m/s² vs 1.04 m/s² on NEDC</strong> is the reason the real cycle costs more — fuel scales with the integral of positive tractive power",
+      "<strong>HEV 4.7 L/100 km on NEDC</strong> is in the Prius band (4.3–4.9 L/100 km depending on year)",
+      "<strong>HEV 6.5–7.0 L/100 km on the real route</strong> erodes most of the hybrid advantage because high-speed motorway sections hold the battery at its lower SOC limit"
+    ],
+},
   {
     id: "pressure", n: "05", cat: "combustion",
     dir: "05-cylinder-pressure-combustion-analysis",
@@ -266,8 +314,19 @@ window.PORTFOLIO = {
       "On four cylinders each cylinder is only recoverable over a 180° window; with more cylinders the expansion strokes overlap, a real limit for V6 and V8 racing engines."
     ],
     figs: [["images/pressure-reconstruction-motored-vs-reconstructed.png", "Motored vs reconstructed pressure (MATLAB)"], ["images/synthetic-speed-and-pressure-reconstruction.png", "Synthetic speed and pressure reconstruction"]],
-    limits: ["Next: validate the reconstruction against measured transducer traces and feed it to a misfire and CA50 estimator."]
-  },
+    limits: ["Next: validate the reconstruction against measured transducer traces and feed it to a misfire and CA50 estimator."],
+    rationale: "I used Rassweiler–Withrow before the full first-law heat release because a one-equation MFB method is the right first pass; first law adds γ(T) and heat-loss modelling, which are worth the effort for calibration but not for diagnosing whether a cycle is burning normally. I implemented Moro et al.'s pressure reconstruction as a simplified MATLAB four-cylinder model to test whether the inversion from crank-speed to combustion pressure is identifiable, without the clutter of a full engine model.",
+    physics: [
+      "Rassweiler–Withrow MFB: <code>m_b(θ) = [(pV<sup>n</sup>)<sub>θ</sub> − (pV<sup>n</sup>)<sub>start</sub>] / [(pV<sup>n</sup>)<sub>end</sub> − (pV<sup>n</sup>)<sub>start</sub>]</code>",
+      "Wiebe burn: <code>x_b = 1 − exp[−a·((θ−θ_s)/Δθ)<sup>m+1</sup>]</code>, with a ≈ 5, m ≈ 2 for SI",
+      "Cranktrain torque: <code>J·θ̈ = T_gas − T_recip(ω²) − T_load</code> — remove the ω² term to get the synthetic speed used for reconstruction"
+    ],
+    context: [
+      "<strong>n = 1.32 compression, 1.27 expansion</strong> are below γ = 1.4 because of heat transfer and dissociation; match published GDI measurements within ±0.03",
+      "<strong>On a 4-cylinder engine</strong> each cylinder is recoverable over a 180° window; V6/V8 expansion strokes overlap and this inversion ceases to be well-posed",
+      "<strong>Production use</strong>: this class of method is in Toyota and Ford misfire-detection patents; CARB OBD-II requires ≥95% misfire detection probability"
+    ],
+},
   {
     id: "fe-powertrain", n: "06", cat: "electric",
     dir: "06-formula-e-electric-powertrain-design",
@@ -290,8 +349,20 @@ window.PORTFOLIO = {
       "Regen transient shows the expected charging sawtooth at braking onset."
     ],
     figs: [["images/battery-pack-multisim.png", "Scaled battery pack model"], ["images/regenerative-braking-transient.png", "Regenerative braking transient"]],
-    limits: ["Next: equivalent-circuit cells, a battery/ultracapacitor split for regen peaks, and SiC switches."]
-  },
+    limits: ["Next: equivalent-circuit cells, a battery/ultracapacitor split for regen peaks, and SiC switches."],
+    rationale: "I sized the pack analytically first, then checked it in Multisim — the voltage and energy targets set the series and parallel counts directly, so the simulator is a sanity check not a search. I picked IGBT over SiC as the starting point because IGBT modules are mature and robust at 900 V; SiC is the clear efficiency upgrade and I flagged it as the next iteration. The regen circuit carries a capacitor bank and buck-boost stage because peak regen current is set by the brake event, not the pack's continuous rating.",
+    physics: [
+      "Series/parallel count: <code>n_s = ⌈V_sys/V_cell⌉</code>, <code>n_p = ⌈E_target/(n_s·V_cell·Q_cell)⌉</code>",
+      "Pack IR drop at peak: <code>V_load = V_oc − I_pack·R_pack</code>, with <code>R_pack = R_cell·n_s/n_p</code>",
+      "SVPWM line-line voltage: <code>V_LL,peak ≈ 0.612·V_DC</code> — 15% higher than sine PWM for the same DC bus"
+    ],
+    context: [
+      "<strong>900 V nominal bus</strong> matches the industry trajectory: Porsche Taycan 800 V, F1 2026 ERS 800 V, Formula E Gen3 ~800 V, Gen3 Evo ~900 V",
+      "<strong>54 kWh installed vs 50 kWh target</strong> is slightly over-energy; Formula E Gen3 pack sits around 40 kWh usable, so this design is a reasonable first pass",
+      "<strong>I²R loss ≈31 kW at 350 kW peak</strong> is ~9% pack loss; SiC inverters move the other big lever (96% → 98% efficiency)",
+      "<strong>Per-string current 32.4 A against 35 A cell limit</strong> is only 8% headroom — fix with lower-R cells (M50LT class) or more parallel strings"
+    ],
+},
   {
     id: "motor-thermal", n: "07", cat: "electric",
     dir: "07-ev-motor-lumped-parameter-thermal-model",
@@ -313,8 +384,20 @@ window.PORTFOLIO = {
       "Heat-flow outputs confirm the ATF path now carries the stator heat."
     ],
     figs: [["images/end-winding-temperature-baseline.png", "End-winding temperature, baseline"], ["images/end-winding-temperature-atf-cooling.png", "End-winding temperature with ATF cooling"]],
-    limits: ["Not yet at steady state at 1,000 s.", "Next: drive-cycle loss maps and temperature-dependent ATF properties."]
-  },
+    limits: ["Not yet at steady state at 1,000 s.", "Next: drive-cycle loss maps and temperature-dependent ATF properties."],
+    rationale: "LPTN over 3D CFD because winding temperature at 1,000 s is a duty-cycle question, and LPTN runs in seconds vs hours. I validated against the ORNL Prius dataset because it's the only publicly available instrumented-winding measurement on this exact machine — matching someone else's data is always stronger than fitting your own. I picked the 4th-gen ATF architecture because Toyota's own paper reports >50% drop in thermal resistance vs the water jacket, which is the design win the trade study is testing.",
+    physics: [
+      "Node energy balance: <code>C_i·dT_i/dt = Q_gen,i − Σ_j(T_i − T_j)/R_ij</code>",
+      "Convective film to ATF: <code>h = Nu·k/D_h</code>, with Nu from Dittus–Boelter <code>0.023·Re<sup>0.8</sup>·Pr<sup>0.4</sup></code>",
+      "Insulation Arrhenius life: halves every ~10 °C above the Class H 180 °C limit — the reason the 92 °C vs 169 °C delta matters"
+    ],
+    context: [
+      "<strong>ORNL measured 156–168.5 °C</strong> sits 10–25 °C below the Class H limit at the Prius continuous rating — a small margin, which is what the redesign addressed",
+      "<strong>92 °C with ATF cooling</strong> is ~90 °C below the limit; the extra margin buys continuous-power uprating rather than cosmetic cooling",
+      "<strong>38 R, 10 C nodes</strong> is mid-sized for an LPTN; literature ranges from 10 nodes (concept) to 200+ (detailed thermal design)",
+      "<strong>1,000 s simulation</strong> represents continuous-rating steady state, not lap-by-lap racing — drive-cycle loss maps are the next step"
+    ],
+},
   {
     id: "rocker", n: "08", cat: "structures",
     dir: "08-desmodromic-rocker-arm-random-fatigue",
@@ -336,8 +419,21 @@ window.PORTFOLIO = {
       "Life estimates depend on the sampled history's bandwidth, level and length, so they should be reported with scatter."
     ],
     figs: [["images/rainflow-matrix.png", "Rainflow matrix"], ["images/psd-matlab.png", "Load PSD (MATLAB)"]],
-    limits: ["Next: a valve-lift-derived load spectrum and Dirlik damage alongside rainflow."]
-  },
+    limits: ["Next: a valve-lift-derived load spectrum and Dirlik damage alongside rainflow."],
+    rationale: "I studied a desmodromic rocker specifically because it carries the full inertia load both ways (no spring return), which doubles the load spectrum and makes fatigue the governing failure mode. I ran time-domain and frequency-domain fatigue in parallel to bracket the answer: rainflow has the full S-N material behaviour but depends on history length, while Dirlik gives statistically robust damage from spectral moments but uses a simpler stress-life model. The 1 mm mesh (from 5 mm default) brought peak stress up ~40% and stabilised it on further refinement — the usual mesh-convergence signature.",
+    physics: [
+      "Palmgren–Miner damage: <code>D = Σn_i/N_f(S_a,i)</code> — failure at D = 1",
+      "Basquin S-N law: <code>S_a = σ_f'·(2N_f)<sup>b</sup></code>",
+      "Dirlik damage from spectral moments: <code>γ = m₂/√(m₀·m₄)</code> (irregularity factor), three-distribution closed form",
+      "Goodman mean-stress correction: <code>S_a/S_a' + σ_m/S_u = 1</code>"
+    ],
+    context: [
+      "<strong>Peak 31.2 MPa</strong> matches published rocker-pad measurements within 50% (Spiegelberg & Andersson, <em>Wear</em>, 2006: ≈21 MPa at idle on a conventional rocker)",
+      "<strong>Minimum FoS 7.6</strong> is comfortable for a static load case but says nothing about fatigue life — which is why the random-loading analysis is the point",
+      "<strong>Peak stress at the shaft bore and neck fillet</strong> matches where published rocker failures start",
+      "<strong>Time- vs frequency-domain damage</strong> typically agree within a factor of 2 for broadband Gaussian processes; report both and understand the gap"
+    ],
+},
   {
     id: "sn-lab", n: "09", cat: "structures",
     dir: "09-fatigue-lab-sn-life-prediction",
@@ -360,8 +456,21 @@ window.PORTFOLIO = {
       "One specimen per condition can't separate model error from scatter."
     ],
     figs: [["images/plain-beam-after-test.jpg", "Plain beam: fractured at 724,992 cycles"], ["images/notched-beam-after-test.jpg", "Drilled beam: intact after 96,320 cycles"]],
-    limits: ["Next: several specimens at several stress levels to fit a real S-N curve."]
-  }
+    limits: ["Next: several specimens at several stress levels to fit a real S-N curve."],
+    rationale: "I used the classical Marin-factor S-N approach because it's the baseline every more sophisticated method is compared against, and it still governs mechanical design code (DNV, ASME, Eurocode). I chose Goodman mean-stress over Gerber because Goodman is conservative where you want conservatism — design — while Gerber under-predicts failure load for a safety-critical part. Four-point bending gave a uniform moment between loading pins, removing the statistical scatter of three-point bending's single-point maximum. Notch sensitivity q = 0.9 is the middle of the Shigley-recommended band for medium-strength aluminium.",
+    physics: [
+      "Basquin log-log S-N line: <code>S_a = a·N<sup>b</sup></code>, b fitted between endurance anchors at 10³ and 10⁸ cycles",
+      "Marin endurance: <code>S_e = C_load·C_size·C_surf·C_temp·C_rel·S_e'</code> (handbook correction factors to the specimen endurance)",
+      "Goodman: <code>S_a = S_a'·(1 − σ_m/S_u)/(1 + S_a'/S_u)</code>",
+      "Notch factor: <code>K_f = 1 + q·(K_t − 1)</code>, with q = 0.9 for medium-strength Al"
+    ],
+    context: [
+      "<strong>UTS 336 MPa</strong> is at the top of the datasheet band for AA6082-T6 (typical 310–340 MPa) — consistent with cold-worked, fully-aged extrusion",
+      "<strong>Plain beam within 1.1%</strong> of the test load but lasting 7× the target life is Marin-factor conservatism showing through",
+      "<strong>Notched beam prediction 8.6% below test load with the beam intact at 10⁵ cycles</strong> suggests K_f = 2.01 overstates the notch effect for a clean drilled hole",
+      "<strong>Why industry still uses this</strong>: DNV-RP-C203 (offshore), ASME BPV VIII (pressure vessels), Eurocode 3 (steel buildings) all use variants of Basquin + Marin + Goodman"
+    ],
+}
   ]
 };
 

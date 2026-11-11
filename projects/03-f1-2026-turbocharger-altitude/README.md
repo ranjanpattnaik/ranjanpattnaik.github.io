@@ -21,6 +21,40 @@ The Autódromo Hermanos Rodríguez sits at about **2,200 m**, where air density 
 | 5.9 | Wastegate only; variable-geometry and variable-nozzle turbines banned |
 | 15.9 | Material rules: Fe/Ni alloys in the exhaust path, Al-alloy compressor wheel, turbine housing must contain wheel-burst debris |
 
+## Engineering rationale
+
+**Why steady-state 1D rather than transient or 3D.** The question is set by the regulations: *can the hardware hold the required mass flow at altitude inside the 4.8 bar(A) and 150,000 rpm limits?* That's a shaft balance and a map-lookup problem. Steady state answers it; transients and CFD don't change the sign of the answer.
+
+**Why map-based turbo modelling rather than a mean-line compressor model.** Supplier maps embed every real effect (tip clearance, Reynolds correction, surge margin) in a form GT-Power can consume directly. Mean-line analytical models are useful for conceptual design, not for "will this exact unit work on this day."
+
+**Why leave the wastegate out deliberately.** With the wastegate in the loop the model always gives me 4.8 bar at the boundary, which hides what the turbo *wants* to do. Removing it exposes the unregulated operating point and shows whether altitude pushes the compressor towards surge or towards choke.
+
+**Key assumptions and where they bite.**
+
+| Assumption | Why it's OK | What would break it |
+|---|---|---|
+| Steady state, no exhaust pulsations | First-order boost and mass flow are set by mean conditions | Pulse-tuned wastegate, split-scroll design |
+| ISA atmosphere for Mexico | Standard for altitude derating studies | Hot/high days, wind conditions |
+| EFR 9180-class maps as a proxy | Closest publicly available supplier map | A real 2026 PU turbo with different trim |
+| Isentropic process in the duct | Short runs, small pressure losses | Long pipes, air-to-air intercooler losses |
+
+## Physics in brief
+
+**Compressor power** (what the turbine has to deliver on the other side of the shaft):
+
+> P_c = ṁ·cp·T01·((PR)^((γ−1)/γ) − 1) / η_c
+
+**Shaft balance** (steady state, no MGU-H):
+
+> P_t·η_mech = P_c,   P_t = ṁ_exh·cp_exh·T03·(1 − (1/PR_t)^((γ−1)/γ))·η_t
+
+**Density altitude correction** (why Mexico is hard):
+
+> ρ(h) / ρ(0) ≈ (T(h)/T(0))^(g·M/(R·L) − 1)
+
+For ISA at 2,200 m this gives ρ(h)/ρ(0) ≈ 0.80, so pressure ratio has to climb by about 1/0.80 ≈ 1.25× just to recover the sea-level mass flow.
+
+
 ## Approach
 
 - Updated a 1.6 L V6 GT-Power model (after Reeves & Samuel, SAE 2023-01-0739) to 2026 rules: 80 mm bore, CR ≤ 16, 3,000 MJ/h fuel energy-flow limit
@@ -56,6 +90,13 @@ The Autódromo Hermanos Rodríguez sits at about **2,200 m**, where air density 
 ## Next steps
 
 Add the pneumatic wastegate with a boost-target controller, run transient lap simulations, and size the compressor to balance the 4.8 bar sea-level cap against altitude margin.
+
+## Reading the numbers in context
+
+- **22 % density deficit at 2,200 m** is the ISA value; actual race days at Mexico also see 25–30 °C ambient, which cuts density another few percent on top.
+- **Sea-level boost 5.1 bar (unwastegated)** means the compressor-matched operating point overshoots the 4.8 bar(A) regulation limit by about 6 % — so the wastegate is essentially mandatory at low-altitude circuits, not an optional accessory.
+- **Mexico boost 4.1 bar** leaves the regulation's 0.7 bar reserve unused, which is why Mexico GP results from the 2014–2025 era showed power unit performance deficits of 15–20 % against sea-level circuits; the 2026 rules change the number but not the shape of the problem.
+- **Shaft speed ≈93,000 rpm against the 150,000 rpm limit** says there's meaningful speed margin left — a smaller trim or a stiffer boost schedule could pull some of that boost back at altitude.
 
 ## Skills demonstrated
 

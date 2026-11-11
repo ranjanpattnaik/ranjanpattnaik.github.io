@@ -261,6 +261,10 @@ dialog.case::backdrop { background: rgb(8 12 16 / .6); }
 .case-body ul { padding-left: 1.1em; margin: 0; }
 .case-body li { margin-bottom: 6px; }
 .case-body li strong, .case-body p strong { color: var(--ink); }
+.case-body .physics { list-style: none; padding-left: 0; display: grid; gap: 8px; }
+.case-body .physics li { background: var(--bg); border: 1px solid var(--line); border-left: 3px solid var(--heat); border-radius: 6px; padding: 10px 14px; margin: 0; font-size: .92rem; line-height: 1.55; }
+.case-body .physics code { font-family: var(--font-mono); font-size: .92em; color: var(--ink); background: transparent; padding: 0; }
+.case-body .physics sub, .case-body .physics sup { font-size: .72em; }
 .figs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 10px; }
 .figs.one { grid-template-columns: minmax(0, 1fr); }
 .figs figure { margin: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--bg); }
@@ -647,14 +651,22 @@ function openCase(id) {
   const figs = p.figs.map(([f, c]) => `<figure><img src="${src(p, f)}" alt="${esc(c)}" loading="lazy"><figcaption>${esc(c)}</figcaption></figure>`).join("");
   const repo = CONFIG.github && CONFIG.repo
     ? `<a class="btn ghost repo-link" href="https://github.com/${CONFIG.github}/${CONFIG.repo}/tree/main/projects/${p.dir}" target="_blank" rel="noopener">Full write-up and code on GitHub ↗</a>` : "";
+  const rationale = p.rationale ? `<h3>Why this approach</h3><p>${esc(p.rationale)}</p>` : "";
+  const physics = (p.physics || []).length
+    ? `<h3>Physics in brief</h3><ul class="physics">${p.physics.map(a => `<li>${a}</li>`).join("")}</ul>` : "";
+  const context = (p.context || []).length
+    ? `<h3>Reading the numbers in context</h3><ul>${p.context.map(a => `<li>${a}</li>`).join("")}</ul>` : "";
   document.getElementById("caseBody").innerHTML = `
     <h2 id="caseTitle">${esc(p.title)}</h2>
     <div class="meta">${p.meta.map(esc).map(m => `<span>${m}</span>`).join("")}</div>
     <div class="kpis">${p.kpis.map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("")}</div>
     <h3>The problem</h3><p>${esc(p.problem)}</p>
+    ${rationale}
+    ${physics}
     <h3>What I did</h3><ul>${p.approach.map(a => `<li>${a}</li>`).join("")}</ul>
     <h3>Results</h3><ul>${p.results.map(a => `<li>${a}</li>`).join("")}</ul>
     <div class="figs${p.figs.length === 1 ? " one" : ""}">${figs}</div>
+    ${context}
     <h3>Limits &amp; next steps</h3><ul>${p.limits.map(a => `<li>${esc(a)}</li>`).join("")}</ul>
     ${repo}`;
   if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
