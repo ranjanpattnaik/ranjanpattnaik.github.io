@@ -121,7 +121,8 @@ window.PORTFOLIO = {
   courses: [
     { when: "Dec 2026 – present", title: "Semiconductor Skills for Physics Graduates", provider: "UK Electronics Skills Foundation (UKESF) · Aston University", summary: "Industry-led programme building semiconductor design, test and manufacturing skills for physics and engineering graduates, delivered at Aston's semiconductor and electronics research centre.", link: "" },
     { when: "Jun 2025", title: "Thermal Control Integration for Hybrid Vehicles", provider: "Gannet Engineering", summary: "", link: "" },
-    { when: "Jan 2025", title: "Certified Reliability Expert: Engine Electronics Management System", provider: "Automotive Research Association of India (ARAI)", summary: "", link: "" },
+    { when: "Jan 2025", title: "Certified Reliability Expert (Reliability Engineering)", provider: "ARAI Academy (Automotive Research Association of India)", summary: "Reliability statistics and distributions, life data analysis in Minitab, warranty data analysis, reliability block diagrams, accelerated and highly accelerated life testing (ALT/HALT/HASS/ESS), sample-size planning for reliability tests.", link: "" },
+    { when: "Jan 2025", title: "Engine Electronics & Management System (EEMS)", provider: "ARAI Academy with Bosch", summary: "Automotive electronics fundamentals, ECUs, microcontrollers and memories, sensors and actuators, automotive control systems, engine management, calibration and diagnostics, and applicable standards.", link: "" },
     { when: "Jan 2024", title: "CFD Mentorship: Hydrogen Combustion and Turbomachinery Research", provider: "Flowthermolab", summary: "", link: "" },
     { when: "Jun 2023", title: "Powertrain Modelling and Systems Simulation | Systems Engineering Methods", provider: "Skill-Lync", summary: "", link: "" },
     { when: "Dec 2022", title: "Engine Calibration, Dynamometer Testing & Model-Based Development", provider: "Reynlab", summary: "", link: "" },
