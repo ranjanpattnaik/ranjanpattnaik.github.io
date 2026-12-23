@@ -47,7 +47,7 @@ window.PORTFOLIO = {
   */
   experience: [
     {
-      when: "Apr 2026 – present",
+      when: "Apr 2026 – Nov 2026",
       role: "Powertrain Systems & Trackside Engineer",
       org: "NT219 Motorsports",
       location: "Northampton, UK",
@@ -119,6 +119,7 @@ window.PORTFOLIO = {
        summary: "What you learned or built.", link: "https://… (certificate, optional)" },
   */
   courses: [
+    { when: "Dec 2026 – present", title: "Semiconductor Skills for Physics Graduates", provider: "UK Electronics Skills Foundation (UKESF) · Aston University", summary: "Industry-led programme building semiconductor design, test and manufacturing skills for physics and engineering graduates, delivered at Aston's semiconductor and electronics research centre.", link: "" },
     { when: "Jun 2025", title: "Thermal Control Integration for Hybrid Vehicles", provider: "Gannet Engineering", summary: "", link: "" },
     { when: "Jan 2025", title: "Certified Reliability Expert: Engine Electronics Management System", provider: "Automotive Research Association of India (ARAI)", summary: "", link: "" },
     { when: "Jan 2024", title: "CFD Mentorship: Hydrogen Combustion and Turbomachinery Research", provider: "Flowthermolab", summary: "", link: "" },
